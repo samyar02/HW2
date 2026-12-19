@@ -47,11 +47,11 @@ function isTimestamp(value: unknown): value is number {
 }
 
 function isDeck(value: unknown): value is Deck {
-  return isRecord(value) && isId(value.id) && isText(value.name);
+  return isRecord(value) && Object.keys(value).length === 2 && isId(value.id) && isText(value.name);
 }
 
 function isCard(value: unknown): value is Flashcard {
-  if (!isRecord(value)) return false;
+  if (!isRecord(value) || Object.keys(value).length !== 6) return false;
   const { box } = value;
   return isId(value.id) && isId(value.deckId) && isText(value.question) && isText(value.answer)
     && (box === 1 || box === 2 || box === 3 || box === 4 || box === 5)
@@ -73,7 +73,8 @@ function isSession(value: unknown, decks: Set<string>, cards: Map<string, Flashc
 
   const answered = correctCount + incorrectCount;
   // Deleting an answered card shortens the queue but keeps the historical tally.
-  return Number.isSafeInteger(answered) && answered >= currentIndex
+  const total = answered + (cardIds.length - currentIndex);
+  return Number.isSafeInteger(total) && answered >= currentIndex
     && changedBoxCount <= answered && timeoutCount <= incorrectCount
     && (isTimed || timeoutCount === 0)
     && new Set(cardIds).size === cardIds.length

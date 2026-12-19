@@ -4,8 +4,6 @@ import type { Collection } from './collection';
 export type BackupCollection = Pick<Collection, 'decks' | 'cards' | 'clozeSources'>;
 
 const backupFields = ['version', 'decks', 'cards'];
-const deckFields = ['id', 'name'];
-const cardFields = ['id', 'deckId', 'question', 'answer', 'box', 'nextReviewAt'];
 
 export function parseBackup(text: string): BackupCollection | string {
   let value: unknown;
@@ -19,10 +17,8 @@ export function parseBackup(text: string): BackupCollection | string {
   const collection = validateCollection(value.decks, value.cards, value.version === 2 ? value.clozeSources : undefined);
   if (typeof collection === 'string') return collection;
   const { decks, cards, clozeSources } = collection;
-  if (Object.keys(value).some((key) => !backupFields.includes(key) && !(value.version === 2 && key === 'clozeSources'))
-    || decks.some((deck) => Object.keys(deck).some((key) => !deckFields.includes(key)))
-    || cards.some((card) => Object.keys(card).some((key) => !cardFields.includes(key)))) {
-    return 'The file contains unsupported fields. This version supports backups of standard cards only.';
+  if (Object.keys(value).some((key) => !backupFields.includes(key) && !(value.version === 2 && key === 'clozeSources'))) {
+    return 'The file contains unsupported fields.';
   }
   return { decks, cards, ...(clozeSources && { clozeSources }) };
 }

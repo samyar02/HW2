@@ -76,6 +76,29 @@ test('refreshes the Due filter at the exact next review time', () => {
   expect(screen.getByRole('heading', { name: 'Conductive element' })).toBeTruthy();
 });
 
+test('dashboard and All Cards agree when the clock crosses a due boundary', () => {
+  const raw = JSON.stringify({
+    ...snapshot,
+    decks: [{ id: 'metals', name: 'Chemistry' }],
+    cards: [snapshot.cards.find(({ id }) => id === 'future')],
+  });
+  window.localStorage.setItem(STORAGE_KEY, raw);
+  vi.useFakeTimers({ now });
+  window.history.replaceState(null, '', '/#/decks');
+  render(<App />);
+  expect(screen.getByText('1 کارت · 0 آمادهٔ مرور')).toBeTruthy();
+  act(() => { vi.advanceTimersByTime(999); });
+  expect(screen.getByText('1 کارت · 0 آمادهٔ مرور')).toBeTruthy();
+  act(() => { vi.advanceTimersByTime(1); });
+  expect(screen.getByText('1 کارت · 1 آمادهٔ مرور')).toBeTruthy();
+  act(() => {
+    window.history.replaceState(null, '', '/#/all-cards');
+    window.dispatchEvent(new Event('hashchange'));
+  });
+  expect(screen.getByText('جعبهٔ 2 · آمادهٔ مرور')).toBeTruthy();
+  expect(window.localStorage.getItem(STORAGE_KEY)).toBe(raw);
+});
+
 test('points an empty collection to Decks', () => {
   openAllCards();
   expect(screen.getByText(/هنوز کارتی ندارید/)).toBeTruthy();

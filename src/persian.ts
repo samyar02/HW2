@@ -24,7 +24,7 @@ const messages = new Map<string, string>([
   ["The saved study result is invalid.", "نتیجهٔ ذخیره‌شده نامعتبر است."],
   ["The file is not valid JSON.", "فایل JSON معتبر نیست."],
   ["This backup format or version is unsupported.", "قالب یا نسخهٔ پشتیبان پشتیبانی نمی‌شود."],
-  ["The file contains unsupported fields. This version supports backups of standard cards only.", "این نسخه فقط از پشتیبان کارت‌های معمولی پشتیبانی می‌کند. فایل فیلدهای پشتیبانی‌نشده دارد."],
+  ["The file contains unsupported fields.", "فایل فیلدهای پشتیبانی‌نشده دارد."],
   ["Restore storage access before editing.", "برای ویرایش، دسترسی به حافظهٔ مرورگر را بازیابی کنید."],
   ["This study card has changed.", "کارت مطالعه تغییر کرده است."],
   ["This answer cannot be revealed.", "نمایش این پاسخ ممکن نیست."],

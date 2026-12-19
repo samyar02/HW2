@@ -23,8 +23,7 @@ function readHash() {
 export function App() {
   const hash = useSyncExternalStore(subscribeToHash, readHash);
   const activePage = resolvePage(hash);
-  const [state, setState] = useState(() => ({ loaded: loadStorage(), now: Date.now() }));
-  const { loaded, now } = state;
+  const [loaded, setLoaded] = useState(() => loadStorage());
   const collection = loaded.kind === 'unavailable' ? undefined : loaded.snapshot;
   const selectedDeckId = new URLSearchParams(hash.split('?')[1]).get('deck');
   const selectedDeck = collection?.decks.find((deck) => deck.id === selectedDeckId);
@@ -38,27 +37,27 @@ export function App() {
     }
   }, [hash]);
 
-  function commit(result: Collection | string, now = Date.now()) {
+  function commit(result: Collection | string) {
     if (typeof result === 'string') return result;
     if (loaded.kind !== 'ready') return 'Restore storage access before editing.';
-    return persist({ ...loaded.snapshot, ...result }, loaded.raw, now);
+    return persist({ ...loaded.snapshot, ...result }, loaded.raw);
   }
 
-  function persist(snapshot: Snapshot, raw: string | null, now: number) {
+  function persist(snapshot: Snapshot, raw: string | null) {
     const saved = saveStorage(snapshot, raw);
     if (typeof saved === 'string') return saved;
-    setState({ loaded: saved, now });
+    setLoaded(saved);
   }
 
   function recover() {
     if (loaded.kind !== 'recovery') return;
-    return persist(loaded.snapshot, loaded.raw, Date.now());
+    return persist(loaded.snapshot, loaded.raw);
   }
 
   let content;
   const canView = loaded.kind === 'ready' || (loaded.kind === 'recovery' && loaded.hasCollection);
   if (collection && canView && activePage.hash === '#/decks') {
-    content = <DecksPage collection={collection} now={now} commit={commit} readOnly={loaded.kind !== 'ready'} />;
+    content = <DecksPage collection={collection} commit={commit} readOnly={loaded.kind !== 'ready'} />;
   }
   if (collection && canView && activePage.hash === '#/all-cards') {
     content = <AllCardsPage cards={collection.cards} decks={collection.decks} />;
@@ -69,7 +68,7 @@ export function App() {
   }
   if (collection && canView && activePage.hash === '#/cards') {
     content = selectedDeck ? (
-      <CardsPage key={selectedDeck.id} collection={collection} now={now}
+      <CardsPage key={selectedDeck.id} collection={collection}
         deck={selectedDeck} commit={commit} readOnly={loaded.kind !== 'ready'} />
     ) : (
       <>
@@ -88,18 +87,15 @@ export function App() {
     content = (
       <>
         <SettingsPage unit={loaded.snapshot.settings.intervalUnit} onChange={(intervalUnit) => (
-          persist({ ...loaded.snapshot, settings: { ...loaded.snapshot.settings, intervalUnit } }, loaded.raw, Date.now())
+          persist({ ...loaded.snapshot, settings: { ...loaded.snapshot.settings, intervalUnit } }, loaded.raw)
         )} />
         <BackupPanel collection={loaded.snapshot} replace={(backup) => persist({
           ...loaded.snapshot, ...backup, clozeSources: backup.clozeSources, unfinishedSession: null, lastStudyResult: null,
-        }, loaded.raw, Date.now())} />
+        }, loaded.raw)} />
       </>
     );
   }
   const onStudyPage = activePage.hash === '#/study';
-  if (loaded.kind === 'ready' && !content && !onStudyPage) {
-    content = <p className="placeholder">این بخش در مرحلهٔ بعد آماده می‌شود.</p>;
-  }
 
   return (
     <>
@@ -126,13 +122,13 @@ export function App() {
             raw={loaded.kind === 'recovery' ? loaded.raw : undefined}
             hasCollection={loaded.kind === 'recovery' && loaded.hasCollection}
             onRecover={recover}
-            onRetry={() => setState({ loaded: loadStorage(), now: Date.now() })} />
+            onRetry={() => setLoaded(loadStorage())} />
         )}
         {content}
         {loaded.kind === 'ready' && (onStudyPage || loaded.snapshot.unfinishedSession) && (
           <div hidden={!onStudyPage}>
             <StudyPage snapshot={loaded.snapshot} visible={onStudyPage} practicing={onQuizPage}
-              persist={(snapshot, now) => persist(snapshot, loaded.raw, now)} />
+              persist={(snapshot) => persist(snapshot, loaded.raw)} />
           </div>
         )}
       </main>

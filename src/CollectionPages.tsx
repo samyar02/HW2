@@ -1,5 +1,6 @@
 import { persianMessage } from './persian';
 import { ClozeEditor } from './ClozeEditor';
+import { useReviewClock } from './useReviewClock';
 import { useId, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import type { Deck, Flashcard } from '../types';
@@ -9,7 +10,6 @@ import { deckCardsHref } from './navigation';
 
 type CollectionPageProps = {
   collection: Collection;
-  now: number;
   readOnly?: boolean;
   commit: (result: Collection | string, now?: number) => string | undefined;
 };
@@ -119,7 +119,8 @@ function ConfirmDelete({ label, warning, onDelete }: {
   );
 }
 
-export function DecksPage({ collection, now, commit, readOnly }: CollectionPageProps) {
+export function DecksPage({ collection, commit, readOnly }: CollectionPageProps) {
+  const now = useReviewClock(collection.cards);
   const [editing, setEditing] = useState<string>();
 
   return (

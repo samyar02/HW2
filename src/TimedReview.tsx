@@ -2,15 +2,16 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ComponentProps } from 'react';
 import { ReviewCard } from './ReviewCard';
 
-type Attempt = { correct: boolean; at: number; deadline: number };
+type Attempt = { correct: boolean; at: number; deadline: number; endAfter?: true };
 const CARD_TIME = 15_000;
 
-export function TimedReview({ visible, practicing, register, onReveal, ...cardProps }: Omit<ComponentProps<typeof ReviewCard>,
+export function TimedReview({ visible, practicing, register, onReveal, onEnd, ...cardProps }: Omit<ComponentProps<typeof ReviewCard>,
   'onReveal' | 'onGrade' | 'disabled'> & {
     visible: boolean;
     practicing: boolean;
     register: (attempt: Attempt) => string | undefined;
     onReveal: () => void;
+    onEnd: (at: number) => void;
   }) {
   const deadline = useRef<number | null>(null);
   const settled = useRef(false);
@@ -79,17 +80,31 @@ export function TimedReview({ visible, practicing, register, onReveal, ...cardPr
     }
   }
 
+  function end() {
+    if (settled.current || failed.current) return;
+    const at = Date.now();
+    const currentDeadline = deadline.current;
+    if (currentDeadline !== null && at >= currentDeadline) {
+      submit({ correct: false, at, deadline: currentDeadline, endAfter: true });
+    } else {
+      onEnd(at);
+    }
+  }
+
   return (
     <>
       <p role="timer" className={seconds <= 5 ? 'study-timer-warning' : undefined}>
         {seconds} ثانیه باقی‌مانده{seconds <= 5 && ' · زمان رو به پایان است'}
       </p>
       <ReviewCard {...cardProps} disabled={saveFailed} onReveal={() => act()} onGrade={act} />
-      {saveFailed && (
-        <div className="actions">
+      <div className="actions study-controls">
+        <button type="button" disabled>واگرد پاسخ</button>
+        <button type="button" disabled>انجام دوباره</button>
+        <button type="button" disabled={saveFailed} onClick={end}>پایان مطالعه</button>
+        {saveFailed && (
           <button type="button" onClick={() => { if (failed.current) submit(failed.current); }}>تلاش دوباره برای ثبت پاسخ</button>
-        </div>
-      )}
+        )}
+      </div>
     </>
   );
 }

@@ -1,33 +1,18 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { filterCards } from './cardSearch';
 import type { DueFilter } from './cardSearch';
 import type { Collection } from './collection';
 import { deckCardsHref } from './navigation';
 import { isDue } from './scheduling';
+import { useReviewClock } from './useReviewClock';
 
 export function AllCardsPage({ cards, decks }: Pick<Collection, 'cards' | 'decks'>) {
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<DueFilter>('all');
-  const [now, setNow] = useState(Date.now);
-  const nextReviewAt = cards.reduce(
-    (earliest, card) => isDue(card, now) ? earliest : Math.min(earliest, card.nextReviewAt),
-    Infinity,
-  );
-
-  useEffect(() => {
-    const refresh = () => setNow(Date.now());
-    const timer = Number.isFinite(nextReviewAt)
-      ? window.setTimeout(refresh, Math.min(2_147_483_647, Math.max(0, nextReviewAt - Date.now())))
-      : undefined;
-    window.addEventListener('focus', refresh);
-    return () => {
-      window.clearTimeout(timer);
-      window.removeEventListener('focus', refresh);
-    };
-  }, [nextReviewAt, now]);
+  const now = useReviewClock(cards);
 
   if (!cards.length) {
-    return <p>هنوز کارتی ندارید. برای افزودن کارت یکی از <a href="#/decks">دسته‌ها</a> to add flashcards.</p>;
+    return <p>هنوز کارتی ندارید. برای افزودن کارت یکی از <a href="#/decks">دسته‌ها</a> را باز کنید.</p>;
   }
 
   const matches = filterCards(cards, query, filter, now);

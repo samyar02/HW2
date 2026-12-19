@@ -2,6 +2,7 @@ import { persianMessage } from './persian';
 import { useState } from 'react';
 import { parseBackup, serializeBackup } from './backup';
 import type { BackupCollection } from './backup';
+import { downloadText } from './download';
 
 export function BackupPanel({ collection, replace }: {
   collection: BackupCollection;
@@ -35,12 +36,7 @@ export function BackupPanel({ collection, replace }: {
       setError(checked);
       return;
     }
-    const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = 'leitner-box-backup.json';
-    link.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    downloadText(text, 'application/json', 'leitner-box-backup.json');
   }
 
   return (

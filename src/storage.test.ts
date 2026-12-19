@@ -1,4 +1,5 @@
 import { expect, test, vi } from 'vitest';
+import { parseBackup, serializeBackup } from './backup';
 import { emptySnapshot } from './snapshot';
 import type { Snapshot } from './snapshot';
 import { loadStorage, saveStorage, STORAGE_KEY } from './storage';
@@ -22,6 +23,29 @@ function memoryStorage(initial: string | null) {
   };
   return { store, open: () => store, raw: () => raw };
 }
+
+test('rejects a session whose answered and pending counts would exceed safe integer precision', () => {
+  const raw = JSON.stringify({
+    ...fixture, unfinishedSession: { ...session, correctCount: Number.MAX_SAFE_INTEGER },
+  });
+  const memory = memoryStorage(raw);
+  expect(loadStorage(memory.open)).toMatchObject({
+    kind: 'recovery', hasCollection: true, snapshot: { unfinishedSession: null },
+  });
+  expect(memory.raw()).toBe(raw);
+  expect(memory.store.setItem).not.toHaveBeenCalled();
+});
+
+test.each([
+  { ...fixture, cards: [{ ...card, tag: 'extra' }] },
+  { ...fixture, decks: [{ ...deck, notes: 'extra' }] },
+])('rejects unsupported record fields consistently in storage and backups', (snapshot) => {
+  const raw = JSON.stringify(snapshot);
+  const memory = memoryStorage(raw);
+  expect(loadStorage(memory.open)).toMatchObject({ kind: 'recovery', raw });
+  expect(typeof parseBackup(serializeBackup(snapshot))).toBe('string');
+  expect(memory.raw()).toBe(raw);
+});
 
 test('opens a missing key without creating it and accepts a valid empty collection', () => {
   const missing = memoryStorage(null);

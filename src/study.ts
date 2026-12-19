@@ -38,7 +38,7 @@ export function currentStudyCard(collection: Collection, session: StudySession) 
 export function studyProgress(session: StudySession) {
   const answered = session.correctCount + session.incorrectCount;
   // Deleted cards leave the queue, while previously recorded grades remain in the tally.
-  return { answered, total: answered + session.cardIds.length - session.currentIndex };
+  return { answered, total: answered + (session.cardIds.length - session.currentIndex) };
 }
 
 export function revealAnswer(collection: Collection, expected: StudySession): Collection | string {

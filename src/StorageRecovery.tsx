@@ -1,14 +1,6 @@
 import { persianMessage } from './persian';
 import { useState } from 'react';
-
-function downloadOriginal(raw: string) {
-  const url = URL.createObjectURL(new Blob([raw], { type: 'text/plain' }));
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = 'leitner-box-recovery.txt';
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
+import { downloadText } from './download';
 
 export function StorageRecovery({ message, raw, hasCollection, onRecover, onRetry }: {
   message: string;
@@ -32,7 +24,7 @@ export function StorageRecovery({ message, raw, hasCollection, onRecover, onRetr
             ? 'دسته‌ها و کارت‌ها قابل مشاهده‌اند. برای ویرایش، داده‌ها را بازیابی کنید.'
             : 'پیش از شروع با مجموعهٔ خالی، دادهٔ اصلی را دریافت کنید.'}</p>
           <div className="actions">
-            <button type="button" onClick={() => downloadOriginal(raw)}>دریافت دادهٔ اصلی</button>
+            <button type="button" onClick={() => downloadText(raw, 'text/plain', 'leitner-box-recovery.txt')}>دریافت دادهٔ اصلی</button>
             <button type="button" aria-expanded={confirming}
               onClick={() => setConfirming(!confirming)}>
               {hasCollection ? 'بازیابی داده‌ها' : 'شروع با مجموعهٔ خالی'}

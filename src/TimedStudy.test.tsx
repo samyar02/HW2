@@ -112,6 +112,37 @@ test('a click at the exact deadline loses to expiry and a late callback cannot g
   });
 });
 
+test('ending at expiry records only the expired card and clears the session in one write', () => {
+  seed();
+  open();
+  begin();
+  const before = localStorage.getItem(STORAGE_KEY);
+  const write = vi.spyOn(Storage.prototype, 'setItem');
+  write.mockImplementationOnce(() => { throw new DOMException('Full', 'QuotaExceededError'); });
+  vi.setSystemTime(start + 15_000);
+  fireEvent.click(screen.getByRole('button', { name: 'پایان مطالعه' }));
+  expect(localStorage.getItem(STORAGE_KEY)).toBe(before);
+  expect(screen.getByRole('heading', { name: 'First' })).toBeTruthy();
+
+  write.mockClear();
+  fireEvent.click(screen.getByRole('button', { name: 'تلاش دوباره برای ثبت پاسخ' }));
+  expect(write).toHaveBeenCalledOnce();
+  expect(loadStorage()).toMatchObject({
+    kind: 'ready',
+    snapshot: {
+      cards: [
+        { id: 'First', box: 1, nextReviewAt: start + 75_000 },
+        { id: 'Second', box: 1, nextReviewAt: start - 2 },
+        { id: 'Third', box: 1, nextReviewAt: start - 1 },
+      ],
+      unfinishedSession: null,
+      lastStudyResult: { endedEarly: true, correctCount: 0, incorrectCount: 1, timeoutCount: 1 },
+    },
+  });
+  tick(30_000);
+  expect(write).toHaveBeenCalledOnce();
+});
+
 test('a background delay expires the displayed card and leaves later unseen cards alone', () => {
   const changeVisibility = seed();
   open();

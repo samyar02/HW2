@@ -64,21 +64,23 @@ export function StudyPage({ snapshot, persist, visible, practicing }: {
     }
   }
 
-  function grade(active: StudySession, correct: boolean, time: number, deadline?: number) {
+  function grade(active: StudySession, correct: boolean, time: number, deadline?: number, endAfter = false) {
     const result = gradeStudy(snapshot, active, correct, snapshot.settings.intervalUnit, time, deadline);
     if (typeof result === 'string') {
       setError(result);
       return result;
     }
-    const summary = result.completed ? finishStudyResult(result.completed, result.answeredAt, false) : null;
-    const failure = commit(result.collection, time, summary);
+    const endingEarly = endAfter && result.collection.unfinishedSession;
+    const summary = result.completed ? finishStudyResult(result.completed, result.answeredAt, false)
+      : endingEarly ? finishStudyResult(endingEarly, time, true) : null;
+    const collection = endingEarly ? { ...result.collection, unfinishedSession: null } : result.collection;
+    const failure = commit(collection, time, summary);
     setError(failure);
     if (!failure) setHistory(result.history ? { entry: result.history, action: 'undo' } : undefined);
     return failure;
   }
 
-  function end(active: StudySession) {
-    const time = Date.now();
+  function end(active: StudySession, time = Date.now()) {
     const failure = commit(endStudy(snapshot, active), time, finishStudyResult(active, time, true));
     setError(failure);
     if (!failure) setHistory(undefined);
@@ -103,15 +105,16 @@ export function StudyPage({ snapshot, persist, visible, practicing }: {
         <StudyCounts session={session} />
         {!card ? <p>کارت فعلی در دسترس نیست.</p> : session.isTimed ? (
           <TimedReview key={card.id} {...reviewProps} card={card} visible={visible} practicing={practicing}
-            register={({ correct, at, deadline }) => grade(session, correct, at, deadline)} />
+            onEnd={(time) => end(session, time)}
+            register={({ correct, at, deadline, endAfter }) => grade(session, correct, at, deadline, endAfter)} />
         ) : (
           <ReviewCard {...reviewProps} card={card} onGrade={(correct) => grade(session, correct, Date.now())} />
         )}
-        <div className="actions study-controls">
+        {(!session.isTimed || !card) && <div className="actions study-controls">
           <button type="button" disabled={!restored || history?.action !== 'undo'} onClick={applyHistory}>واگرد پاسخ</button>
           <button type="button" disabled={!restored || history?.action !== 'redo'} onClick={applyHistory}>انجام دوباره</button>
           <button type="button" onClick={() => end(session)}>پایان مطالعه</button>
-        </div>
+        </div>}
       </>
     );
   } else if (snapshot.lastStudyResult && !choosingDeck) {
