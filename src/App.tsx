@@ -86,7 +86,7 @@ export function App() {
           persist({ ...loaded.snapshot, settings: { ...loaded.snapshot.settings, intervalUnit } }, loaded.raw, Date.now())
         )} />
         <BackupPanel collection={loaded.snapshot} replace={(backup) => persist({
-          ...loaded.snapshot, ...backup, unfinishedSession: null, lastStudyResult: null,
+          ...loaded.snapshot, ...backup, clozeSources: backup.clozeSources, unfinishedSession: null, lastStudyResult: null,
         }, loaded.raw, Date.now())} />
       </>
     );

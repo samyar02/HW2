@@ -26,3 +26,11 @@ export type StudySession = {
 };
 
 export type UnfinishedSession = StudySession | null;
+
+export type ClozeSource = {
+  id: string;
+  deckId: string;
+  text: string;
+  // Card IDs in the order of the blanks in text.
+  blankCardIds: string[];
+};

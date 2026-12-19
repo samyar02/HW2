@@ -1,4 +1,5 @@
-import type { Deck, Flashcard, StudySession } from '../types';
+import type { ClozeSource, Deck, Flashcard, StudySession } from '../types';
+import { reconcileCloze } from './cloze';
 import { normalizeDeckName } from './collection';
 import type { Collection } from './collection';
 import type { IntervalUnit } from './scheduling';
@@ -95,7 +96,13 @@ function isStudyResult(value: unknown): value is StudyResult {
     && changedBoxCount <= answered && timeoutCount <= incorrectCount && (isTimed || timeoutCount === 0);
 }
 
-export function validateCollection(decks: unknown, cards: unknown) {
+function isClozeSource(value: unknown): value is ClozeSource {
+  return isRecord(value) && isId(value.id) && isId(value.deckId) && isText(value.text)
+    && isList(value.blankCardIds) && value.blankCardIds.every(isId)
+    && Object.keys(value).length === 4;
+}
+
+export function validateCollection(decks: unknown, cards: unknown, clozeSources?: unknown) {
   if (!isList(decks) || !decks.every(isDeck)) return 'Saved decks have missing or invalid fields.';
   if (!isList(cards) || !cards.every(isCard)) return 'Saved cards have missing or invalid fields.';
 
@@ -106,15 +113,36 @@ export function validateCollection(decks: unknown, cards: unknown) {
     return 'Saved deck names are duplicated.';
   }
   if (cards.some((card) => !deckIds.has(card.deckId))) return 'A saved card refers to a missing deck.';
-  return { decks, cards, deckIds, cardsById };
+  if (clozeSources !== undefined && (!isList(clozeSources) || !clozeSources.every(isClozeSource))) {
+    return 'اطلاعات متن جای خالی نامعتبر است.';
+  }
+  const sources = clozeSources ?? [];
+  const sourceIds = new Set<string>();
+  const claimed = new Set<string>();
+  for (const source of sources) {
+    if (sourceIds.has(source.id) || !deckIds.has(source.deckId)) return 'شناسه یا دستهٔ متن جای خالی نامعتبر است.';
+    sourceIds.add(source.id);
+    const linked: Flashcard[] = [];
+    for (const id of source.blankCardIds) {
+      const card = cardsById.get(id);
+      if (!card || card.deckId !== source.deckId || claimed.has(id)) return 'پیوند کارت جای خالی نامعتبر است.';
+      claimed.add(id);
+      linked.push(card);
+    }
+    const regenerated = reconcileCloze(source.text, source.blankCardIds, linked, source.deckId, 0);
+    if (typeof regenerated === 'string' || regenerated.cards.some((card, index) => card.question !== linked[index]?.question)) {
+      return 'متن جای خالی با کارت‌های آن سازگار نیست.';
+    }
+  }
+  return { decks, cards, deckIds, cardsById, ...(clozeSources !== undefined && { clozeSources: sources }) };
 }
 
 export function validateSnapshot(input: unknown) {
   if (!isRecord(input) || input.version !== 1) return 'The saved data format is unsupported.';
   const { settings, unfinishedSession, lastStudyResult } = input;
-  const collection = validateCollection(input.decks, input.cards);
+  const collection = validateCollection(input.decks, input.cards, input.clozeSources);
   if (typeof collection === 'string') return collection;
-  const { decks, cards, deckIds, cardsById } = collection;
+  const { decks, cards, deckIds, cardsById, clozeSources } = collection;
 
   const issues: string[] = [];
   let validSettings = emptySnapshot().settings;
@@ -141,6 +169,7 @@ export function validateSnapshot(input: unknown) {
   const snapshot: Snapshot = {
     version: 1, decks, cards, settings: validSettings, unfinishedSession: validSession,
     lastStudyResult: validResult,
+    ...(clozeSources && { clozeSources }),
   };
   return { snapshot, issues };
 }

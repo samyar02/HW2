@@ -1,4 +1,5 @@
 import { persianMessage } from './persian';
+import { ClozeEditor } from './ClozeEditor';
 import { useId, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import type { Deck, Flashcard } from '../types';
@@ -160,6 +161,7 @@ export function DecksPage({ collection, now, commit, readOnly }: CollectionPageP
 export function CardsPage({ collection, deck, commit, readOnly }: CollectionPageProps & { deck: Deck }) {
   const [editing, setEditing] = useState<string>();
   const cards = collection.cards.filter((card) => card.deckId === deck.id);
+  const generated = new Set(collection.clozeSources?.flatMap(({ blankCardIds }) => blankCardIds));
 
   return (
     <>
@@ -172,12 +174,13 @@ export function CardsPage({ collection, deck, commit, readOnly }: CollectionPage
         }, now), now);
       }} />}
       {cards.length === 0 && <p>این دسته هنوز کارتی ندارد.</p>}
+      <ClozeEditor collection={collection} deck={deck} commit={commit} readOnly={readOnly} />
       <ul className="collection-list">
         {cards.map((card) => (
           <li key={card.id} className="collection-item">
             <h3 className="card-text" dir="auto">{card.question}</h3>
             <p className="card-text" dir="auto">{card.answer}</p>
-            {!readOnly && (editing === card.id ? (
+            {!readOnly && !generated.has(card.id) && (editing === card.id ? (
               <CardForm card={card} onCancel={() => setEditing(undefined)} onSave={(question, answer) => {
                 const now = Date.now();
                 const error = commit(saveCard(collection, deck.id, question, answer, {

@@ -1,10 +1,11 @@
-import type { Deck, Flashcard, UnfinishedSession } from '../types';
+import type { ClozeSource, Deck, Flashcard, UnfinishedSession } from '../types';
 import { isDue } from './scheduling';
 
 export type Collection = {
   decks: Deck[];
   cards: Flashcard[];
   unfinishedSession: UnfinishedSession;
+  clozeSources?: ClozeSource[];
 };
 
 type Edit = { id: string; mode: 'create' | 'edit' };
@@ -35,8 +36,10 @@ export function saveDeck(collection: Collection, name: string, edit: Edit) {
 
 export function deleteDeck(collection: Collection, deckId: string): Collection {
   return {
+    ...collection,
     decks: collection.decks.filter((deck) => deck.id !== deckId),
     cards: collection.cards.filter((card) => card.deckId !== deckId),
+    ...(collection.clozeSources && { clozeSources: collection.clozeSources.filter((source) => source.deckId !== deckId) }),
     unfinishedSession: collection.unfinishedSession?.deckId === deckId
       ? null
       : collection.unfinishedSession,
