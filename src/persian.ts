@@ -1,0 +1,40 @@
+const messages = new Map<string, string>([
+  ["Enter a deck name.", "نام دسته را وارد کنید."],
+  ["A deck with this name already exists.", "دسته‌ای با این نام وجود دارد."],
+  ["Enter a question.", "پرسش را وارد کنید."],
+  ["Enter an answer.", "پاسخ را وارد کنید."],
+  ["This deck no longer exists.", "این دسته دیگر وجود ندارد."],
+  ["This deck ID is already in use.", "شناسهٔ دسته تکراری است."],
+  ["This card ID is already in use.", "شناسهٔ کارت تکراری است."],
+  ["This card no longer exists in this deck.", "این کارت دیگر در دسته وجود ندارد."],
+  ["LocalStorage could not be read. Check browser access and try again.", "خواندن حافظهٔ مرورگر ممکن نبود. دسترسی را بررسی کنید و دوباره تلاش کنید."],
+  ["The saved value is empty.", "دادهٔ ذخیره‌شده خالی است."],
+  ["The saved data is not valid JSON.", "دادهٔ ذخیره‌شده JSON معتبر نیست."],
+  ["This change could not be saved because its data is invalid.", "دادهٔ نامعتبر ذخیره نشد."],
+  ["Saved data changed since it was loaded. Reload before trying again.", "دادهٔ ذخیره‌شده تغییر کرده است. صفحه را دوباره بارگذاری کنید."],
+  ["The change could not be saved. Check browser storage access or available space, then try again.", "ذخیره ممکن نبود. دسترسی و فضای حافظهٔ مرورگر را بررسی کنید."],
+  ["Saved decks have missing or invalid fields.", "اطلاعات دسته‌های ذخیره‌شده ناقص یا نامعتبر است."],
+  ["Saved cards have missing or invalid fields.", "اطلاعات کارت‌های ذخیره‌شده ناقص یا نامعتبر است."],
+  ["Saved IDs are duplicated.", "شناسه‌های ذخیره‌شده تکراری‌اند."],
+  ["Saved deck names are duplicated.", "نام دسته‌های ذخیره‌شده تکراری است."],
+  ["A saved card refers to a missing deck.", "یکی از کارت‌ها به دسته‌ای ناموجود اشاره می‌کند."],
+  ["The saved data format is unsupported.", "قالب دادهٔ ذخیره‌شده پشتیبانی نمی‌شود."],
+  ["Saved settings are invalid. The default is days.", "تنظیمات ذخیره‌شده نامعتبر است. واحد پیش‌فرض روز است."],
+  ["The unfinished study session is invalid.", "جلسهٔ ناتمام نامعتبر است."],
+  ["The saved study result is invalid.", "نتیجهٔ ذخیره‌شده نامعتبر است."],
+  ["The file is not valid JSON.", "فایل JSON معتبر نیست."],
+  ["This backup format or version is unsupported.", "قالب یا نسخهٔ پشتیبان پشتیبانی نمی‌شود."],
+  ["The file contains unsupported fields. This version supports backups of standard cards only.", "این نسخه فقط از پشتیبان کارت‌های معمولی پشتیبانی می‌کند. فایل فیلدهای پشتیبانی‌نشده دارد."],
+  ["Restore storage access before editing.", "برای ویرایش، دسترسی به حافظهٔ مرورگر را بازیابی کنید."],
+  ["This study card has changed.", "کارت مطالعه تغییر کرده است."],
+  ["This answer cannot be revealed.", "نمایش این پاسخ ممکن نیست."],
+  ["This timed card has no deadline.", "مهلت این کارت زمان‌دار مشخص نیست."],
+  ["Reveal the answer before grading.", "پیش از ثبت نتیجه، پاسخ را ببینید."],
+  ["This study card is unavailable.", "این کارت مطالعه در دسترس نیست."],
+  ["This study session has changed.", "جلسهٔ مطالعه تغییر کرده است."],
+]);
+
+export function persianMessage(message: string) {
+  return messages.get(message) ?? message.split(/(?<=\.)\s+(?=[A-Z])/)
+    .map((sentence) => messages.get(sentence) ?? sentence).join(' ');
+}

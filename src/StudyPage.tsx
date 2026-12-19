@@ -1,0 +1,138 @@
+import { persianMessage } from './persian';
+import { useEffect, useRef, useState } from 'react';
+import type { StudySession } from '../types';
+import type { Collection } from './collection';
+import type { Snapshot } from './snapshot';
+import { ResultsPanel } from './ResultsPanel';
+import { ReviewCard } from './ReviewCard';
+import { TimedReview } from './TimedReview';
+import { finishStudyResult } from './studyResults';
+import type { StudyResult } from './studyResults';
+import {
+  currentStudyCard, endStudy, getStudyAvailability, gradeStudy, revealAnswer, startStudy, studyProgress,
+} from './study';
+
+function StudyCounts({ session }: { session: StudySession }) {
+  const { answered, total } = studyProgress(session);
+  return (
+    <div role="status">
+      <p>{answered} پاسخ از {total} کارت</p>
+      <p>{session.correctCount} درست · {session.incorrectCount} نادرست</p>
+    </div>
+  );
+}
+
+export function StudyPage({ snapshot, persist, visible }: {
+  snapshot: Snapshot;
+  persist: (snapshot: Snapshot, now: number) => string | undefined;
+  visible: boolean;
+}) {
+  const [selectedId, setSelectedId] = useState('');
+  const [now, setNow] = useState(Date.now);
+  const [error, setError] = useState<string>();
+  const [choosingDeck, setChoosingDeck] = useState(false);
+  const [timed, setTimed] = useState(false);
+  const session = snapshot.unfinishedSession;
+  const card = session && currentStudyCard(snapshot, session);
+  const cardId = card ? card.id : undefined;
+  const questionHeading = useRef<HTMLHeadingElement>(null);
+
+  useEffect(() => {
+    if (visible && cardId) questionHeading.current?.focus();
+  }, [cardId, visible]);
+
+  function commit(result: Collection | string, now: number, lastStudyResult: StudyResult | null) {
+    if (typeof result === 'string') return result;
+    return persist({ ...snapshot, ...result, lastStudyResult }, now);
+  }
+
+  function start() {
+    const time = Date.now();
+    setNow(time);
+    const result = startStudy(snapshot, selectedId, time, timed);
+    if (typeof result === 'string') return;
+    const failure = commit(result, time, null);
+    setError(failure);
+    if (!failure) setChoosingDeck(false);
+  }
+
+  function grade(active: StudySession, correct: boolean, time: number, deadline?: number) {
+    const result = gradeStudy(snapshot, active, correct, snapshot.settings.intervalUnit, time, deadline);
+    if (typeof result === 'string') {
+      setError(result);
+      return result;
+    }
+    const summary = result.completed ? finishStudyResult(result.completed, result.answeredAt, false) : null;
+    const failure = commit(result.collection, time, summary);
+    setError(failure);
+    return failure;
+  }
+
+  function end(active: StudySession) {
+    const time = Date.now();
+    setError(commit(endStudy(snapshot, active), time, finishStudyResult(active, time, true)));
+  }
+
+  let content;
+  if (session) {
+    const deck = snapshot.decks.find(({ id }) => id === session.deckId);
+    const { answered, total } = studyProgress(session);
+    const onReveal = () => setError(commit(revealAnswer(snapshot, session), Date.now(), null));
+    const reviewProps = { position: answered + 1, total, revealed: session.isAnswerVisible, heading: questionHeading, onReveal };
+    content = (
+      <>
+        <p>جلسهٔ ناتمام · {deck?.name}</p>
+        <StudyCounts session={session} />
+        {!card ? <p>کارت فعلی در دسترس نیست.</p> : session.isTimed ? (
+          <TimedReview key={card.id} {...reviewProps} card={card} visible={visible}
+            register={({ correct, at, deadline }) => grade(session, correct, at, deadline)} />
+        ) : (
+          <ReviewCard {...reviewProps} card={card} onGrade={(correct) => grade(session, correct, Date.now())} />
+        )}
+        <div className="actions study-controls">
+          <button type="button" onClick={() => end(session)}>پایان مطالعه</button>
+        </div>
+      </>
+    );
+  } else if (snapshot.lastStudyResult && !choosingDeck) {
+    const result = snapshot.lastStudyResult;
+    content = (
+      <ResultsPanel result={result} deckAvailable={snapshot.decks.some(({ id }) => id === result.deckId)}
+        onNewStudy={() => { setChoosingDeck(true); setNow(Date.now()); }} />
+    );
+  } else if (!snapshot.decks.length) {
+    content = <p><a href="#/decks">برای شروع مطالعه یک دسته بسازید</a>.</p>;
+  } else {
+    const availability = getStudyAvailability(snapshot, selectedId, now);
+    content = (
+      <form className="collection-form" onSubmit={(event) => { event.preventDefault(); start(); }}>
+        <label htmlFor="study-deck">دستهٔ مطالعه</label>
+        <select id="study-deck" value={selectedId} onChange={(event) => {
+          setSelectedId(event.currentTarget.value);
+          setNow(Date.now());
+          setError(undefined);
+        }}>
+          <option value="">انتخاب دسته</option>
+          {snapshot.decks.map((deck) => <option key={deck.id} value={deck.id}>{deck.name}</option>)}
+        </select>
+        <label className="check-option"><input type="checkbox" checked={timed} onChange={(event) => setTimed(event.currentTarget.checked)} />
+          مطالعهٔ زمان‌دار (۱۵ ثانیه برای هر کارت)
+        </label>
+        {availability.kind === 'empty' && <p>این دسته کارتی ندارد.</p>}
+        {availability.kind === 'upcoming' && (
+          <p>
+            هنوز کارتی آمادهٔ مرور نیست. مرور بعدی <time dateTime={new Date(availability.nextReviewAt).toISOString()}>
+              {new Date(availability.nextReviewAt).toLocaleString('fa-IR')}
+            </time>.
+          </p>
+        )}
+        {availability.kind === 'ready' && <p>{availability.due.length} آمادهٔ مرور</p>}
+        <div className="actions">
+          <button type="submit" disabled={availability.kind === 'missing' || availability.kind === 'empty'}>شروع مطالعه</button>
+        </div>
+      </form>
+    );
+  }
+
+  return <>{content}{error && <p className="study-error" role="alert">{persianMessage(error)}</p>}</>;
+}
