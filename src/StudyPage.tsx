@@ -24,10 +24,11 @@ function StudyCounts({ session }: { session: StudySession }) {
   );
 }
 
-export function StudyPage({ snapshot, persist, visible }: {
+export function StudyPage({ snapshot, persist, visible, practicing }: {
   snapshot: Snapshot;
   persist: (snapshot: Snapshot, now: number) => string | undefined;
   visible: boolean;
+  practicing: boolean;
 }) {
   const [selectedId, setSelectedId] = useState('');
   const [now, setNow] = useState(Date.now);
@@ -101,7 +102,7 @@ export function StudyPage({ snapshot, persist, visible }: {
         <p>جلسهٔ ناتمام · {deck?.name}</p>
         <StudyCounts session={session} />
         {!card ? <p>کارت فعلی در دسترس نیست.</p> : session.isTimed ? (
-          <TimedReview key={card.id} {...reviewProps} card={card} visible={visible}
+          <TimedReview key={card.id} {...reviewProps} card={card} visible={visible} practicing={practicing}
             register={({ correct, at, deadline }) => grade(session, correct, at, deadline)} />
         ) : (
           <ReviewCard {...reviewProps} card={card} onGrade={(correct) => grade(session, correct, Date.now())} />

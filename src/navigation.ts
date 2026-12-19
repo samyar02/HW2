@@ -4,6 +4,7 @@ export const pages = [
   decksPage,
   { hash: '#/cards', title: 'کارت‌های دسته' },
   { hash: '#/study', title: 'مطالعه' },
+  { hash: '#/quiz', title: 'تمرین نوشتاری' },
   { hash: '#/all-cards', title: 'همهٔ کارت‌ها' },
   { hash: '#/settings', title: 'تنظیمات' },
 ];

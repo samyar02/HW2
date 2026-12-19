@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { AllCardsPage } from './AllCardsPage';
 import { BackupPanel } from './BackupPanel';
 import { CardsPage, DecksPage } from './CollectionPages';
+import { QuizPage } from './QuizPage';
 import { SettingsPage } from './SettingsPage';
 import { StorageRecovery } from './StorageRecovery';
 import { StudyPage } from './StudyPage';
@@ -61,6 +62,10 @@ export function App() {
   }
   if (collection && canView && activePage.hash === '#/all-cards') {
     content = <AllCardsPage cards={collection.cards} decks={collection.decks} />;
+  }
+  const onQuizPage = activePage.hash === '#/quiz';
+  if (collection && canView && onQuizPage) {
+    content = <QuizPage decks={collection.decks} cards={collection.cards} />;
   }
   if (collection && canView && activePage.hash === '#/cards') {
     content = selectedDeck ? (
@@ -126,7 +131,7 @@ export function App() {
         {content}
         {loaded.kind === 'ready' && (onStudyPage || loaded.snapshot.unfinishedSession) && (
           <div hidden={!onStudyPage}>
-            <StudyPage snapshot={loaded.snapshot} visible={onStudyPage}
+            <StudyPage snapshot={loaded.snapshot} visible={onStudyPage} practicing={onQuizPage}
               persist={(snapshot, now) => persist(snapshot, loaded.raw, now)} />
           </div>
         )}

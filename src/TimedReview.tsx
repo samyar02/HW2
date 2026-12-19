@@ -5,9 +5,10 @@ import { ReviewCard } from './ReviewCard';
 type Attempt = { correct: boolean; at: number; deadline: number };
 const CARD_TIME = 15_000;
 
-export function TimedReview({ visible, register, onReveal, ...cardProps }: Omit<ComponentProps<typeof ReviewCard>,
+export function TimedReview({ visible, practicing, register, onReveal, ...cardProps }: Omit<ComponentProps<typeof ReviewCard>,
   'onReveal' | 'onGrade' | 'disabled'> & {
     visible: boolean;
+    practicing: boolean;
     register: (attempt: Attempt) => string | undefined;
     onReveal: () => void;
   }) {
@@ -32,6 +33,7 @@ export function TimedReview({ visible, register, onReveal, ...cardProps }: Omit<
   }, [register]);
 
   useEffect(() => {
+    if (practicing) return;
     let timer: ReturnType<typeof setTimeout> | undefined;
     let disposed = false;
     const startIfVisible = () => {
@@ -64,7 +66,7 @@ export function TimedReview({ visible, register, onReveal, ...cardProps }: Omit<
       clearTimeout(timer);
       document.removeEventListener('visibilitychange', tick);
     };
-  }, [submit, visible]);
+  }, [submit, visible, practicing]);
 
   function act(correct?: boolean) {
     const currentDeadline = deadline.current;
