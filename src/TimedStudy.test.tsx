@@ -69,7 +69,8 @@ test('starts at 15 seconds, reveals without resetting, and warns in the final fi
   tick(1);
   expect(screen.getByRole('timer').textContent).toBe('5 ثانیه باقی‌مانده · زمان رو به پایان است');
   expect(screen.getByRole('timer').classList.contains('study-timer-warning')).toBe(true);
-  expect(screen.queryByRole('button', { name: /undo|redo/i })).toBeNull();
+  expect(screen.getByRole<HTMLButtonElement>('button', { name: 'واگرد پاسخ' }).disabled).toBe(true);
+  expect(screen.getByRole<HTMLButtonElement>('button', { name: 'انجام دوباره' }).disabled).toBe(true);
   tick(5_000);
   expect(screen.getByRole('heading', { name: 'Second' })).toBeTruthy();
   expect(screen.getByRole('timer').textContent).toBe('15 ثانیه باقی‌مانده');

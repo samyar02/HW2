@@ -85,6 +85,11 @@ export function gradeStudy(
     },
     completed: finished ? progress : null,
     answeredAt,
+    history: !finished && !expected.isTimed ? {
+      cardId: card.id,
+      before: { session: expected, schedule: { box: card.box, nextReviewAt: card.nextReviewAt } },
+      after: { session: progress, schedule: { box: reviewed.box, nextReviewAt: reviewed.nextReviewAt } },
+    } : null,
   };
 }
 

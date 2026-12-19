@@ -8,6 +8,8 @@ import { ReviewCard } from './ReviewCard';
 import { TimedReview } from './TimedReview';
 import { finishStudyResult } from './studyResults';
 import type { StudyResult } from './studyResults';
+import { restoreGrade } from './studyHistory';
+import type { GradeHistory } from './studyHistory';
 import {
   currentStudyCard, endStudy, getStudyAvailability, gradeStudy, revealAnswer, startStudy, studyProgress,
 } from './study';
@@ -32,10 +34,12 @@ export function StudyPage({ snapshot, persist, visible }: {
   const [error, setError] = useState<string>();
   const [choosingDeck, setChoosingDeck] = useState(false);
   const [timed, setTimed] = useState(false);
+  const [history, setHistory] = useState<{ entry: GradeHistory; action: 'undo' | 'redo' }>();
   const session = snapshot.unfinishedSession;
   const card = session && currentStudyCard(snapshot, session);
   const cardId = card ? card.id : undefined;
   const questionHeading = useRef<HTMLHeadingElement>(null);
+  const restored = history && restoreGrade(snapshot, history.entry, history.action);
 
   useEffect(() => {
     if (visible && cardId) questionHeading.current?.focus();
@@ -53,7 +57,10 @@ export function StudyPage({ snapshot, persist, visible }: {
     if (typeof result === 'string') return;
     const failure = commit(result, time, null);
     setError(failure);
-    if (!failure) setChoosingDeck(false);
+    if (!failure) {
+      setHistory(undefined);
+      setChoosingDeck(false);
+    }
   }
 
   function grade(active: StudySession, correct: boolean, time: number, deadline?: number) {
@@ -65,12 +72,22 @@ export function StudyPage({ snapshot, persist, visible }: {
     const summary = result.completed ? finishStudyResult(result.completed, result.answeredAt, false) : null;
     const failure = commit(result.collection, time, summary);
     setError(failure);
+    if (!failure) setHistory(result.history ? { entry: result.history, action: 'undo' } : undefined);
     return failure;
   }
 
   function end(active: StudySession) {
     const time = Date.now();
-    setError(commit(endStudy(snapshot, active), time, finishStudyResult(active, time, true)));
+    const failure = commit(endStudy(snapshot, active), time, finishStudyResult(active, time, true));
+    setError(failure);
+    if (!failure) setHistory(undefined);
+  }
+
+  function applyHistory() {
+    if (!history || !restored) return;
+    const failure = commit(restored, Date.now(), null);
+    setError(failure);
+    if (!failure) setHistory({ entry: history.entry, action: history.action === 'undo' ? 'redo' : 'undo' });
   }
 
   let content;
@@ -90,6 +107,8 @@ export function StudyPage({ snapshot, persist, visible }: {
           <ReviewCard {...reviewProps} card={card} onGrade={(correct) => grade(session, correct, Date.now())} />
         )}
         <div className="actions study-controls">
+          <button type="button" disabled={!restored || history?.action !== 'undo'} onClick={applyHistory}>واگرد پاسخ</button>
+          <button type="button" disabled={!restored || history?.action !== 'redo'} onClick={applyHistory}>انجام دوباره</button>
           <button type="button" onClick={() => end(session)}>پایان مطالعه</button>
         </div>
       </>

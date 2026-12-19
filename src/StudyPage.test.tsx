@@ -134,3 +134,39 @@ test('cancels a failed grade without advancing and ending early keeps the saved 
     },
   });
 });
+test('undo and redo persist exact schedules, branch on a new grade, and lose history on reload', () => {
+  seed();
+  const mount = openStudy();
+  begin();
+  const undo = screen.getByRole<HTMLButtonElement>('button', { name: 'واگرد پاسخ' });
+  const redo = screen.getByRole<HTMLButtonElement>('button', { name: 'انجام دوباره' });
+  expect(undo.disabled).toBe(true);
+  expect(redo.disabled).toBe(true);
+  fireEvent.click(screen.getByRole('button', { name: 'نمایش پاسخ' }));
+  const original = loadStorage();
+  fireEvent.click(screen.getByRole('button', { name: 'بلد بودم' }));
+  const graded = loadStorage();
+  fireEvent.click(undo);
+  fireEvent.click(undo);
+  expect(loadStorage()).toEqual(original);
+  expect(undo.disabled).toBe(true);
+  expect(screen.getByText('First answer')).toBeTruthy();
+  vi.spyOn(Date, 'now').mockReturnValue(now + 500);
+  fireEvent.click(redo);
+  expect(loadStorage()).toEqual(graded);
+  fireEvent.click(undo);
+  expect(loadStorage()).toEqual(original);
+  fireEvent.click(screen.getByRole('button', { name: 'بلد نبودم' }));
+  expect(redo.disabled).toBe(true);
+  expect(loadStorage()).toMatchObject({
+    snapshot: { cards: [fixture.cards[0], { id: 'first', box: 1, nextReviewAt: now + 60_500 }, fixture.cards[2]],
+      unfinishedSession: { correctCount: 0, incorrectCount: 1, changedBoxCount: 0 } },
+  });
+  fireEvent.click(undo);
+  const restored = loadStorage();
+  mount.unmount();
+  openStudy();
+  expect(loadStorage()).toEqual(restored);
+  expect(screen.getByRole<HTMLButtonElement>('button', { name: 'واگرد پاسخ' }).disabled).toBe(true);
+  expect(screen.getByRole<HTMLButtonElement>('button', { name: 'انجام دوباره' }).disabled).toBe(true);
+});
